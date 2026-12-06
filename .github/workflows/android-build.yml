@@ -1,10 +1,10 @@
-name: Build NotePage 1.7 APK
+name: Build NotePage 1.8 APK
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - NotePage-source-v1.7.zip
+      - NotePage-source-v1.8.zip
       - .github/workflows/android-build.yml
 
 permissions:
@@ -15,36 +15,30 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools'
-
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
-
-      - name: Verify and extract NotePage 1.7 source
+      - name: Verify and extract NotePage 1.8 source
         run: |
-          archive='NotePage-source-v1.7.zip'
-          printf '%s  %s\n' 'd29d70b91484fdd3541c138594b4fb9d914c58891e17db73c38e96b566fb51c8' "$archive" | sha256sum --check --strict
-          project="$RUNNER_TEMP/notepage-v1.7-source"
+          archive='NotePage-source-v1.8.zip'
+          printf '%s  %s\n' 'bc8164c1a110fa6641c29866d3eff78fb2bf7dc9f25142b1a7549e1b815dd063' "$archive" | sha256sum --check --strict
+          project="$RUNNER_TEMP/notepage-v1.8-source"
           mkdir "$project"
           unzip -q "$archive" -d "$project"
           test -f "$project/settings.gradle.kts"
-          grep -Ex '[[:space:]]*versionCode[[:space:]]*=[[:space:]]*8[[:space:]]*' "$project/app/build.gradle.kts"
-          grep -Ex '[[:space:]]*versionName[[:space:]]*=[[:space:]]*"1[.]7"[[:space:]]*' "$project/app/build.gradle.kts"
+          grep -Ex '[[:space:]]*versionCode[[:space:]]*=[[:space:]]*9[[:space:]]*' "$project/app/build.gradle.kts"
+          grep -Ex '[[:space:]]*versionName[[:space:]]*=[[:space:]]*"1[.]8"[[:space:]]*' "$project/app/build.gradle.kts"
           test -f "$project/app/src/main/java/io/github/notepage/WordExport.kt"
           echo "NOTEPAGE_PROJECT=$project" >> "$GITHUB_ENV"
-
       - name: Install Android SDK 35
         run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
-
       - name: Prepare optional stable signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.NOTEPAGE_KEYSTORE_BASE64 }}
@@ -54,7 +48,6 @@ jobs:
             (umask 077; printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEY_PATH")
             echo "NOTEPAGE_KEYSTORE=$KEY_PATH" >> "$GITHUB_ENV"
           fi
-
       - name: Build APK
         env:
           NOTEPAGE_STORE_PASSWORD: ${{ secrets.NOTEPAGE_STORE_PASSWORD }}
@@ -62,7 +55,6 @@ jobs:
           NOTEPAGE_KEY_PASSWORD: ${{ secrets.NOTEPAGE_KEY_PASSWORD }}
         run: |
           gradle -p "$NOTEPAGE_PROJECT" --no-daemon --no-build-cache :app:assembleDebug
-
       - name: Verify package and version inside APK
         run: |
           apk="$NOTEPAGE_PROJECT/app/build/outputs/apk/debug/app-debug.apk"
@@ -71,15 +63,14 @@ jobs:
           package_info=$("$aapt" dump badging "$apk" | sed -n '/^package: /p')
           printf '%s\n' "$package_info"
           case "$package_info" in
-            *"name='io.github.notepage' versionCode='8' versionName='1.7'"*) ;;
+            *"name='io.github.notepage' versionCode='9' versionName='1.8'"*) ;;
             *) echo 'Unexpected APK package/version. Nothing will be uploaded.' >&2; exit 1 ;;
           esac
           mkdir -p verified-apk
-          cp "$apk" verified-apk/NotePage-1.7-vc8.apk
-
+          cp "$apk" verified-apk/NotePage-1.8-vc9.apk
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: NotePage-1.7-vc8-${{ github.run_id }}-${{ github.run_attempt }}
-          path: verified-apk/NotePage-1.7-vc8.apk
+          name: NotePage-1.8-vc9-${{ github.run_id }}-${{ github.run_attempt }}
+          path: verified-apk/NotePage-1.8-vc9.apk
           if-no-files-found: error
