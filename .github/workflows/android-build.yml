@@ -1,10 +1,10 @@
-name: Build NotePage 1.4 APK
+name: Build NotePage 1.5 APK
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - NotePage-source-v1.4.zip
+      - NotePage-source-v1.5.zip
       - .github/workflows/android-build.yml
 
 permissions:
@@ -29,17 +29,17 @@ jobs:
         with:
           gradle-version: '8.10.2'
 
-      - name: Verify and extract NotePage 1.4 source
+      - name: Verify and extract NotePage 1.5 source
         run: |
-          archive='NotePage-source-v1.4.zip'
-          printf '%s  %s\n' '58047f142f838b907d5db1e7502c4ef33531a38e0633d8aaafd43785f746b889' "$archive" | sha256sum --check --strict
-          project="$RUNNER_TEMP/notepage-v1.4-source"
+          archive='NotePage-source-v1.5.zip'
+          printf '%s  %s\n' '1a4b1dca2cc8eeff7ee8cf2a13cec352c14e4989bd8961239c80ddee5362e93c' "$archive" | sha256sum --check --strict
+          project="$RUNNER_TEMP/notepage-v1.5-source"
           mkdir "$project"
           unzip -q "$archive" -d "$project"
           test -f "$project/settings.gradle.kts"
-          grep -Ex '[[:space:]]*versionCode[[:space:]]*=[[:space:]]*5[[:space:]]*' "$project/app/build.gradle.kts"
-          grep -Ex '[[:space:]]*versionName[[:space:]]*=[[:space:]]*"1[.]4"[[:space:]]*' "$project/app/build.gradle.kts"
-          test -f "$project/app/src/main/java/io/github/notepage/StrongText.kt"
+          grep -Ex '[[:space:]]*versionCode[[:space:]]*=[[:space:]]*6[[:space:]]*' "$project/app/build.gradle.kts"
+          grep -Ex '[[:space:]]*versionName[[:space:]]*=[[:space:]]*"1[.]5"[[:space:]]*' "$project/app/build.gradle.kts"
+          test -f "$project/app/src/main/java/io/github/notepage/WordExport.kt"
           echo "NOTEPAGE_PROJECT=$project" >> "$GITHUB_ENV"
 
       - name: Install Android SDK 35
@@ -71,15 +71,15 @@ jobs:
           package_info=$("$aapt" dump badging "$apk" | sed -n '/^package: /p')
           printf '%s\n' "$package_info"
           case "$package_info" in
-            *"name='io.github.notepage' versionCode='5' versionName='1.4'"*) ;;
+            *"name='io.github.notepage' versionCode='6' versionName='1.5'"*) ;;
             *) echo 'Unexpected APK package/version. Nothing will be uploaded.' >&2; exit 1 ;;
           esac
           mkdir -p verified-apk
-          cp "$apk" verified-apk/NotePage-1.4-vc5.apk
+          cp "$apk" verified-apk/NotePage-1.5-vc6.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: NotePage-1.4-vc5-${{ github.run_id }}-${{ github.run_attempt }}
-          path: verified-apk/NotePage-1.4-vc5.apk
+          name: NotePage-1.5-vc6-${{ github.run_id }}-${{ github.run_attempt }}
+          path: verified-apk/NotePage-1.5-vc6.apk
           if-no-files-found: error
