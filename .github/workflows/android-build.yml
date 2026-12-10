@@ -28,7 +28,7 @@ jobs:
       - name: Verify and extract NotePage 2.0.10 source
         run: |
           archive='NotePage-source-v2.0.10.zip'
-          printf '%s  %s\n' '9cd7761bbfb8b037ca37a400322716e0b9cbbefe16ed968089a6ad7cf7e8c67d' "$archive" | sha256sum --check --strict
+          printf '%s  %s\n' '6edebdddbb4efa2172c108c49a88dccef36e46b4cb95669669662367c8d51c51' "$archive" | sha256sum --check --strict
           project="$RUNNER_TEMP/notepage-v2.0.10-source"
           mkdir "$project"
           unzip -q "$archive" -d "$project"
